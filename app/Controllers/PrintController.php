@@ -13,7 +13,16 @@ class PrintController {
     public function indexPage() {
         AuthMiddleware::check();
         
-        $title = "พิมพ์บัตรฉีดยา - PDH Injection Card";
+        $pdo = Database::getInstance()->getConnection();
+        $stmt = $pdo->query("
+            SELECT c.*, 
+                   (SELECT COUNT(*) FROM injection_schedules s WHERE s.card_id = c.id AND s.status = 'COMPLETED') as completed_doses
+            FROM injection_cards c
+            ORDER BY c.created_at DESC
+        ");
+        $allCards = $stmt->fetchAll();
+
+        $title = "ศูนย์พิมพ์บัตรฉีดยา - PDH Injection Card";
         $activeMenu = "print_card";
         
         ob_start();
@@ -48,21 +57,29 @@ class PrintController {
         $stmtSched->execute(['id' => $id]);
         $schedules = $stmtSched->fetchAll();
 
-        // Generate QR Code URL
+        // Get Drug Allergies from HIS Himpro (Server 251 pt.ptallergy)
+        $allergies = [];
+        try {
+            $himpro = new \App\Services\HimproAdapter();
+            $allergies = $himpro->getDrugAllergy($card['hn']);
+        } catch (\Exception $e) {
+            $allergies = [];
+        }
+
+        // Generate QR Code URL for Drug Mixing / Reference Link
         $config = require __DIR__ . '/../../config/app.php';
-        $qrUrl = $config['base_url'] . "/pdhinjcard/injection/record?card_no=" . $card['card_no'];
+        $mixingUrl = !empty($card['reference_link']) 
+            ? trim($card['reference_link']) 
+            : ($config['base_url'] . "/pdhinjcard/drug?id=" . $card['drug_id']);
         
         $options = new QROptions([
-            'version'      => 5,
-            'outputType'   => \chillerlan\QRCode\Output\QRMarkupSVG::class,
-            'eccLevel'     => \chillerlan\QRCode\Common\EccLevel::L,
+            'outputType'    => \chillerlan\QRCode\Output\QRMarkupSVG::class,
+            'eccLevel'      => \chillerlan\QRCode\Common\EccLevel::M,
+            'addQuietzone'  => true,
+            'quietzoneSize' => 2,
         ]);
-        $qrcode = (new QRCode($options))->render($qrUrl);
-        
-        $refQrcode = null;
-        if (!empty($card['reference_link'])) {
-            $refQrcode = (new QRCode($options))->render($card['reference_link']);
-        }
+        $qrcode = (new QRCode($options))->render($mixingUrl);
+        $refQrcode = $qrcode;
 
         // Load View
         ob_start();
@@ -73,14 +90,14 @@ class PrintController {
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
             'format' => 'A5-P',
-            'default_font_size' => 10,
+            'default_font_size' => 9,
             'default_font' => 'garuda',
-            'margin_left' => 10,
-            'margin_right' => 10,
-            'margin_top' => 10,
-            'margin_bottom' => 10,
-            'margin_header' => 5,
-            'margin_footer' => 5,
+            'margin_left' => 6,
+            'margin_right' => 6,
+            'margin_top' => 6,
+            'margin_bottom' => 6,
+            'margin_header' => 0,
+            'margin_footer' => 0,
         ]);
         $mpdf->SetTitle('บัตรนัดฉีดยา - ' . $card['hn']);
         $mpdf->WriteHTML($html);

@@ -14,10 +14,12 @@ class InjectionCardController {
         
         $hn = $_GET['hn'] ?? '';
         $patient = null;
+        $allergies = [];
 
         if ($hn) {
             $himpro = new HimproAdapter();
             $patient = $himpro->getPatientByHN($hn);
+            $allergies = $himpro->getDrugAllergy($hn);
         }
 
         // Get Drugs from Master

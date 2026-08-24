@@ -27,7 +27,7 @@ class PatientController {
         $keyword = $_GET['q'] ?? '';
         
         if (empty($keyword)) {
-            echo json_encode([]);
+            echo json_encode(['results' => []]);
             exit;
         }
 
@@ -37,7 +37,7 @@ class PatientController {
         $results = array_map(function($p) {
             return [
                 'id' => $p['hn'],
-                'text' => $p['hn'] . ' - ' . $p['prefix'] . $p['fname'] . ' ' . $p['lname']
+                'text' => $p['hn'] . ' - ' . ($p['prefix'] ?? '') . $p['fname'] . ' ' . $p['lname']
             ];
         }, $patients);
 
@@ -53,43 +53,83 @@ class PatientController {
         
         if (!$patient) {
             http_response_code(404);
-            echo json_encode(['error' => 'Patient not found']);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'error' => 'Patient not found']);
             exit;
         }
 
         $allergy = $himpro->getDrugAllergy($hn);
         
         // Mask CID: 1-XXXX-XXXXX-XX-X
-        $cid = $patient['cid'];
+        $cid = $patient['cid'] ?? '';
         if (strlen($cid) == 13) {
             $maskedCid = substr($cid, 0, 1) . '-XXXX-XXXXX-' . substr($cid, 10, 2) . '-' . substr($cid, 12, 1);
         } else {
-            $maskedCid = 'ไม่มีข้อมูล';
+            $maskedCid = $cid ?: 'ไม่มีข้อมูล';
         }
 
         // Calculate Age
         $age = '';
-        if ($patient['dob']) {
-            $dob = new \DateTime($patient['dob']);
-            $now = new \DateTime();
-            $age = $now->diff($dob)->y . ' ปี';
+        if (!empty($patient['dob'])) {
+            try {
+                $dob = new \DateTime($patient['dob']);
+                $now = new \DateTime();
+                $age = $now->diff($dob)->y . ' ปี';
+            } catch (\Exception $e) {
+                $age = '-';
+            }
         }
 
         // Check if there are active injection cards
         $pdo = Database::getInstance()->getConnection();
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM injection_cards WHERE hn = :hn AND status = 'ACTIVE'");
         $stmt->execute(['hn' => $hn]);
-        $activeCardsCount = $stmt->fetchColumn();
+        $activeCardsCount = (int)$stmt->fetchColumn();
+
+        $allergiesList = [];
+        if (is_array($allergy)) {
+            $allergiesList = $allergy;
+        } elseif (!empty($allergy)) {
+            $allergiesList = [$allergy];
+        }
+
+        $fullname = ($patient['prefix'] ?? '') . ($patient['fname'] ?? '') . ' ' . ($patient['lname'] ?? '');
+
+        $patientData = [
+            'hn' => $patient['hn'],
+            'cid' => $patient['cid'] ?? '',
+            'cid_masked' => $maskedCid,
+            'prefix' => $patient['prefix'] ?? '',
+            'fname' => $patient['fname'] ?? '',
+            'lname' => $patient['lname'] ?? '',
+            'fullname' => $fullname,
+            'dob' => $patient['dob'] ?? '',
+            'age' => $age,
+            'phone' => $patient['phone'] ?: 'ไม่มีข้อมูล',
+            'allergies' => $allergiesList,
+            'allergy' => $allergy,
+            'active_cards' => $activeCardsCount,
+            'active_cards_count' => $activeCardsCount
+        ];
 
         header('Content-Type: application/json');
         echo json_encode([
+            'success' => true,
+            'data' => $patientData,
+            // direct fields for fallback
             'hn' => $patient['hn'],
+            'cid' => $patient['cid'] ?? '',
             'cid_masked' => $maskedCid,
-            'fullname' => $patient['prefix'] . $patient['fname'] . ' ' . $patient['lname'],
-            'dob' => $patient['dob'],
+            'prefix' => $patient['prefix'] ?? '',
+            'fname' => $patient['fname'] ?? '',
+            'lname' => $patient['lname'] ?? '',
+            'fullname' => $fullname,
+            'dob' => $patient['dob'] ?? '',
             'age' => $age,
             'phone' => $patient['phone'] ?: 'ไม่มีข้อมูล',
+            'allergies' => $allergiesList,
             'allergy' => $allergy,
+            'active_cards' => $activeCardsCount,
             'active_cards_count' => $activeCardsCount
         ]);
     }
@@ -99,15 +139,20 @@ class PatientController {
         
         $pdo = Database::getInstance()->getConnection();
         $stmt = $pdo->prepare("
-            SELECT id, card_no, drug_name, strength, route, start_date, total_doses, status, created_at
-            FROM injection_cards
-            WHERE hn = :hn
-            ORDER BY created_at DESC
+            SELECT c.*, 
+                   (SELECT COUNT(*) FROM injection_schedules s WHERE s.card_id = c.id AND s.status = 'COMPLETED') as completed_doses
+            FROM injection_cards c
+            WHERE c.hn = :hn
+            ORDER BY c.created_at DESC
         ");
         $stmt->execute(['hn' => $hn]);
         $cards = $stmt->fetchAll();
         
         header('Content-Type: application/json');
-        echo json_encode($cards);
+        echo json_encode([
+            'success' => true,
+            'data' => $cards,
+            'results' => $cards
+        ]);
     }
 }
