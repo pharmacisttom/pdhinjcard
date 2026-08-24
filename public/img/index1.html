@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบฟอร์ม Medication Reconciliation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+</head>
+<body>
+      <script>
+        // ตรวจสอบสถานะการ Login ก่อนโหลดหน้า
+        document.addEventListener('DOMContentLoaded', function() {
+            const userLoggedIn = localStorage.getItem('userLoggedIn');
+            if (!userLoggedIn) {
+                alert('คุณยังไม่ได้เข้าสู่ระบบ กรุณาเข้าสู่ระบบก่อน');
+                window.location.href = 'login.html'; // เปลี่ยนเส้นทางไปหน้า Login
+            }
+        });
+    </script>
+    <div class="container mt-5">
+        <div class="card">
+            <div class="card-header text-center">
+                <h3>แบบฟอร์ม Medication Reconciliation</h3>
+                <h5>โรงพยาบาลปลวกแดง</h5>
+            </div>
+            <div class="card-body">
+                <form id="medRecForm">
+                    <div class="mb-4">
+                        <h5 class="text-primary">1. ข้อมูลผู้ป่วย</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="searchPatientMainInput" class="form-label">ค้นหาผู้ป่วย (HN / ชื่อ-สกุล)</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="searchPatientMainInput" placeholder="ป้อน HN หรือ ชื่อ-สกุล">
+                                    <button type="button" class="btn btn-primary" id="openSearchModalBtn">ค้นหา</button>
+                                    <button type="button" class="btn btn-outline-secondary" id="viewHistoryBtn">ดูประวัติ</button>
+                                    <button type="button" class="btn btn-warning" id="clearFormButton">เคลียร์ข้อมูล</button>
+                                </div>
+                                
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="patientName" class="form-label">ชื่อ-สกุล</label>
+                                <input type="text" class="form-control" id="patientName" readonly>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="patientAge" class="form-label">อายุ</label>
+                                <input type="text" class="form-control" id="patientAge" readonly>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="patientHN" class="form-label">HN</label>
+                                <input type="text" class="form-control" id="patientHN" readonly>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="patientAN" class="form-label">AN</label>
+                                <input type="text" class="form-control" id="patientAN">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="patientWard" class="form-label">Ward</label>
+                                <select class="form-select" id="patientWard">
+                                    <option selected disabled>เลือก...</option>
+                                    <option value="WR">WR</option>
+                                    <option value="LR">LR</option>
+                                    <option value="ICU">ICU</option>
+                                </select>
+                            </div>
+                            <div class="col-md-9 mb-3">
+                                <label for="patientDiagnosis" class="form-label">การวินิจฉัยโรค (Diagnosis)</label>
+                                <textarea class="form-control" id="patientDiagnosis" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-9 mb-3">
+                                <label for="patientAllergies" class="form-label">ประวัติแพ้ยา (Drug Allergy)</label>
+                                <textarea class="form-control" id="patientAllergies" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">ประเภทผู้ป่วย</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="patientType" id="patientTypeAdmit" value="Admit">
+                                        <label class="form-check-label" for="patientTypeAdmit">Admit</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="patientType" id="patientTypeRefer" value="Refer">
+                                        <label class="form-check-label" for="patientTypeRefer">Refer</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="patientType" id="patientTypeOPD" value="OPD">
+                                        <label class="form-check-label" for="patientTypeOPD">OPD</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label for="admitReason" class="form-label">สาเหตุของการ Admit</label>
+                                <textarea class="form-control" id="admitReason" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="text-primary">2. ประวัติการใช้ยา</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">โรคประจำตัว</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="diseaseDM" value="DM">
+                                        <label class="form-check-label" for="diseaseDM">DM</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="diseaseHT" value="HT">
+                                        <label class="form-check-label" for="diseaseHT">HT</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="diseaseDLP" value="DLP">
+                                        <label class="form-check-label" for="diseaseDLP">DLP</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="diseaseCKD" value="CKD">
+                                        <label class="form-check-label" for="diseaseCKD">CKD</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="diseaseCHF" value="CHF">
+                                        <label class="form-check-label" for="diseaseCHF">CHF</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">การใช้ยาพิเศษ</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="medWarfarin" value="on warfarin">
+                                        <label class="form-check-label" for="medWarfarin">on warfarin</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="medThyroid" value="ยาไทรอยด์">
+                                        <label class="form-check-label" for="medThyroid">ยาไทรอยด์</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" id="medPsycho" value="ยาควบคุมจิตเวช">
+                                        <label class="form-check-label" for="medPsycho">ยาควบคุมจิตเวช</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="form-label">รายการยาที่ใช้อยู่เดิม</label>
+                        <table class="table table-bordered table-sm" id="medicationTable">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th><input type="checkbox" id="selectAllMedications"></th>
+                                    <th>ชื่อยา</th>
+                                    <th>วิธีใช้</th>
+                                    <th>แหล่งที่มา</th>
+                                    <th>วันที่ได้รับ</th>
+                                    <th>Last dose</th>
+                                    <th colspan="4">ADMIT</th>
+                                    <th colspan="4">Discharge</th>
+                                    <th>ดำเนินการ</th>
+                                </tr>
+                                <tr>
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th>ให้ต่อ</th>
+                                    <th>ปรับเปลี่ยน</th>
+                                    <th>hold</th>
+                                    <th>Off</th>
+                                    <th>ให้ต่อ</th>
+                                    <th>ปรับเปลี่ยน</th>
+                                    <th>hold</th>
+                                    <th>Off</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary btn-sm" id="addMedicationRow">เพิ่มรายการยา</button>
+                            <button type="button" class="btn btn-warning btn-sm" id="setSelectedMedicationsInactive">ตั้งค่าเป็น Off/D/C ที่เลือก</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="text-primary">3. ผู้ให้ข้อมูล</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="informationProvider" class="form-label">แหล่งของข้อมูลยาที่ได้รับ</label>
+                                <select class="form-select" id="informationProvider">
+                                    <option selected disabled value="">เลือก...</option>
+                                    <option value="จากซองยาของรพ.อื่นๆ....">จากซองยาของรพ.อื่นๆ....</option>
+                                    <option value="เวชระเบียน/ประวัติจากโรงพยาบาลอื่นๆ........">เวชระเบียน/ประวัติจากโรงพยาบาลอื่นๆ........</option>
+                                    <option value="อื่นๆระบุ..............">อื่นๆระบุ..............</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3" id="otherSourceContainer" style="display: none;">
+                                <label for="otherSource" class="form-label">ระบุแหล่งข้อมูลอื่นๆ</label>
+                                <input type="text" class="form-control" id="otherSource" placeholder="ระบุแหล่งข้อมูล...">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="dateTime" class="form-label">วันที่และเวลา</label>
+                                <input type="datetime-local" class="form-control" id="dateTime">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="doctorSign" class="form-label">แพทย์รับทราบ (ลงชื่อ)</label>
+                                <input type="text" class="form-control" id="doctorSign">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="doctorDate" class="form-label">วันที่แพทย์รับทราบ</label>
+                                <input type="date" class="form-control" id="doctorDate">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="informationProviderRelation" class="form-label">ผู้ให้ข้อมูล (ญาติ/ผู้ป่วย/อื่นๆ)</label>
+                                <input type="text" class="form-control" id="informationProviderRelation">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="text-primary">4. การส่งต่อข้อมูล</h5>
+                        <label class="form-label">ส่งต่อข้อมูลยา:</label>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="transferDischarge" value="แนบ discharge summary">
+                                    <label class="form-check-label" for="transferDischarge">แนบ discharge summary</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="transferHome" value="กลับบ้าน">
+                                    <label class="form-check-label" for="transferHome">กลับบ้าน</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="transferHospital" value="ส่งต่อ รพ.">
+                                    <label class="form-check-label" for="transferHospital">ส่งต่อ รพ.</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="transferOther" value="อื่นๆ">
+                                    <label class="form-check-label" for="transferOther">อื่นๆ</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="text-primary">5. ส่วนประสานงาน MR</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">ผู้รับผิดชอบ:</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="mrResponsible" id="mrResponsibleDoctor" value="แพทย์">
+                                        <label class="form-check-label" for="mrResponsibleDoctor">แพทย์</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="mrResponsible" id="mrResponsiblePharmacist" value="เภสัชกร">
+                                        <label class="form-check-label" for="mrResponsiblePharmacist">เภสัชกร</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">จุดดำเนินการ:</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="mrOperationPoint" id="mrOperationAdmit" value="Admit">
+                                        <label class="form-check-label" for="mrOperationAdmit">Admit</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="mrOperationPoint" id="mrOperationDischarge" value="Discharge">
+                                        <label class="form-check-label" for="mrOperationDischarge">Discharge</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label class="form-label">ผลการประเมิน:</label>
+                                <div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="evalNotOrdered" value="แพทย์ยังไม่สั่งใช้ยาเดิมในผู้ป่วย">
+                                        <label class="form-check-label" for="evalNotOrdered">แพทย์ยังไม่สั่งใช้ยาเดิมในผู้ป่วย</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="evalDiffOrder" value="แพทย์สั่งใช้ยาต่อเนื่องแตกต่างจากเดิม">
+                                        <label class="form-check-label" for="evalDiffOrder">แพทย์สั่งใช้ยาต่อเนื่องแตกต่างจากเดิม</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="evalDrugProblem" value="พบปัญหาการใช้ยา">
+                                        <label class="form-check-label" for="evalDrugProblem">พบปัญหาการใช้ยา</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label for="additionalNotes" class="form-label">Pharmacist Note</label>
+                                <textarea class="form-control" id="additionalNotes" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6 mb-3">
+                                <label for="mrSignature" class="form-label">ลายเซ็น (สำหรับแพทย์/เภสัชกรที่ประสานงาน)</label>
+                                <select class="form-select" id="mrSignature">
+                                    <option selected disabled value="">เลือก...</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary">บันทึก</button>
+                        <button type="button" class="btn btn-info" id="printPdfButton">Print PDF</button>
+                        <button type="button" class="btn btn-success">ส่งต่อข้อมูล</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="patientSearchModal" tabindex="-1" aria-labelledby="patientSearchModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="patientSearchModalLabel">ค้นหาผู้ป่วย</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchPatientModalInput" placeholder="ป้อน HN หรือ ชื่อ-สกุล">
+                            <button type="button" class="btn btn-primary" id="startSearchInModalBtn">ค้นหา</button>
+                        </div>
+                    </div>
+                    <table class="table table-bordered table-sm" id="patientSearchResults">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th>HN</th>
+                                <th>ชื่อ-สกุล</th>
+                                <th>อายุ</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                    <div class="alert alert-warning d-none" id="noPatientFound">
+                        ไม่พบข้อมูลผู้ป่วย
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+      
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="historyModalLabel">ประวัติ Medication Reconciliation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                        <table class="table table-bordered table-striped table-hover table-sm">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>วันที่ทำ MedRec</th>
+                                    <th>AN</th>
+                                    <th>Ward</th>
+                                    <th>ประเภทผู้ป่วย</th>
+                                    <th>การวินิจฉัยโรค (Diagnosis)</th>
+                                    <th>ผู้รับผิดชอบ MR</th>
+                                    <th>ดำเนินการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                </tbody>
+                        </table>
+                        <div class="alert alert-warning d-none" id="noHistoryFound">
+                            ไม่พบประวัติสำหรับ HN นี้
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

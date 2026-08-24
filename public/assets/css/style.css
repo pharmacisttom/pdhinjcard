@@ -1,0 +1,86 @@
+:root {
+    --pdh-blue: #0d6efd;
+    --pdh-light-blue: #e7f1ff;
+    --pdh-green: #198754;
+    --pdh-orange: #fd7e14;
+    --pdh-red: #dc3545;
+    --pdh-sidebar-bg: #2c3e50;
+    --pdh-sidebar-hover: #34495e;
+}
+
+body {
+    font-family: 'Sarabun', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f6f9;
+}
+
+/* Sidebar Styles */
+.sidebar {
+    min-height: 100vh;
+    background-color: var(--pdh-sidebar-bg);
+    color: white;
+}
+
+.sidebar .nav-link {
+    color: #c2c7d0;
+    padding: 10px 20px;
+}
+
+.sidebar .nav-link:hover, .sidebar .nav-link.active {
+    background-color: var(--pdh-sidebar-hover);
+    color: white;
+}
+
+.sidebar-brand {
+    padding: 20px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-align: center;
+    border-bottom: 1px solid #4f5962;
+    background-color: var(--pdh-blue);
+}
+
+/* Topbar Styles */
+.topbar {
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    padding: 15px 20px;
+}
+
+/* Main Content */
+.main-content {
+    padding: 20px;
+}
+
+/* Cards */
+.summary-card {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    transition: transform 0.2s;
+}
+
+.summary-card:hover {
+    transform: translateY(-5px);
+}
+
+.summary-card .card-body {
+    padding: 20px;
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.badge-completed { background-color: var(--pdh-green); color: white; }
+.badge-appointment { background-color: var(--pdh-orange); color: white; }
+.badge-rescheduled { background-color: #ffc107; color: black; }
+.badge-noshow { background-color: var(--pdh-red); color: white; }
+.badge-cancelled { background-color: #6c757d; color: white; }
+
+/* Utilities */
+.text-pdh-blue { color: var(--pdh-blue); }
+.bg-pdh-light-blue { background-color: var(--pdh-light-blue); }
